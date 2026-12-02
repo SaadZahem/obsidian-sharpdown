@@ -1,7 +1,7 @@
 {
 	"name": "obsidian-sharpdown",
 	"version": "1.0.2",
-	"description": "Extends and enhances obsidian markdown syntax",
+	"description": "Extends and enhances obsidian markdown syntax.",
 	"main": "main.js",
 	"type": "module",
 	"scripts": {
