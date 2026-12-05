@@ -82,7 +82,7 @@ function readingPostProcessor(el: HTMLElement, ctx: MarkdownPostProcessorContext
 	}
 
 	nodes.forEach((node, i) => {
-		if (spans[i].kind !== "_" || node.tagName !== "STRONG") return;
+		if (spans[i]?.kind !== "_" || node.tagName !== "STRONG") return;
 		const u = createSpan({ cls: UNDERLINE_CLASS });
 		while (node.firstChild) u.appendChild(node.firstChild);
 		node.replaceWith(u);

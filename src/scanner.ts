@@ -76,6 +76,7 @@ function processEmphasis(delims: Delim[], out: LocalStrong[]): void {
 
 	for (let ci = 0; ci < delims.length; ) {
 		const closer = delims[ci];
+		if (!closer) break;
 		if (!closer.canClose || closer.hi <= closer.lo) {
 			ci++;
 			continue;
@@ -87,7 +88,7 @@ function processEmphasis(delims: Delim[], out: LocalStrong[]): void {
 		let found = -1;
 		for (let oi = ci - 1; oi > bottom; oi--) {
 			const o = delims[oi];
-			if (o.ch !== closer.ch || !o.canOpen || o.hi <= o.lo) continue;
+			if (!o || o.ch !== closer.ch || !o.canOpen || o.hi <= o.lo) continue;
 			// "rule of 3"
 			const oddMatch =
 				(closer.canOpen || o.canClose) &&
@@ -106,6 +107,7 @@ function processEmphasis(delims: Delim[], out: LocalStrong[]): void {
 		}
 
 		const opener = delims[found];
+		if (!opener) break;
 		const use = opener.hi - opener.lo >= 2 && closer.hi - closer.lo >= 2 ? 2 : 1;
 		if (use === 2) {
 			out.push({
@@ -118,7 +120,7 @@ function processEmphasis(delims: Delim[], out: LocalStrong[]): void {
 		closer.lo += use;
 
 		// everything between opener and closer can no longer match anything
-		for (let m = found + 1; m < ci; m++) delims[m].hi = delims[m].lo;
+		for (const d of delims.slice(found + 1, ci)) d.hi = d.lo;
 
 		if (closer.hi <= closer.lo) ci++;
 	}
@@ -137,8 +139,8 @@ function inlineScan(pieces: Piece[], out: StrongSpan[]): void {
 	}
 	const toAbs = (idx: number): number => {
 		let i = starts.length - 1;
-		while (i > 0 && starts[i] > idx) i--;
-		return pieces[i].abs + (idx - starts[i]);
+		while (i > 0 && (starts[i] ?? 0) > idx) i--;
+		return (pieces[i]?.abs ?? 0) + (idx - (starts[i] ?? 0));
 	};
 
 	const delims: Delim[] = [];
@@ -150,7 +152,7 @@ function inlineScan(pieces: Piece[], out: StrongSpan[]): void {
 
 		// Backslash escapes
 		if (c === "\\") {
-			k += k + 1 < n && ASCII_PUNCT_RE.test(s[k + 1]) ? 2 : 1;
+			k += k + 1 < n && ASCII_PUNCT_RE.test(s.charAt(k + 1)) ? 2 : 1;
 			continue;
 		}
 
@@ -183,11 +185,11 @@ function inlineScan(pieces: Piece[], out: StrongSpan[]): void {
 				k = q >= 0 ? q + 2 : k + 2;
 				continue;
 			}
-			if (k + 1 < n && !WS_RE.test(s[k + 1])) {
+			if (k + 1 < n && !WS_RE.test(s.charAt(k + 1))) {
 				let q = k + 1;
 				let close = -1;
 				while ((q = s.indexOf("$", q)) >= 0) {
-					const prev = s[q - 1];
+					const prev = s.charAt(q - 1);
 					const next = s[q + 1] ?? "";
 					if (prev !== "\\" && !WS_RE.test(prev) && !/[0-9]/.test(next)) {
 						close = q;
@@ -255,8 +257,8 @@ function inlineScan(pieces: Piece[], out: StrongSpan[]): void {
 		if (c === "*" || c === "_") {
 			let j = k;
 			while (j < n && s[j] === c) j++;
-			const before = k > 0 ? s[k - 1] : " ";
-			const after = j < n ? s[j] : " ";
+			const before = k > 0 ? s.charAt(k - 1) : " ";
+			const after = j < n ? s.charAt(j) : " ";
 			const beforeWS = WS_RE.test(before);
 			const afterWS = WS_RE.test(after);
 			const beforeP = PUNCT_RE.test(before);
@@ -312,27 +314,31 @@ export function stepLineFence(fence: Fence | null, line: string): Fence | null {
 	let text = q ? line.slice(q[0].length) : line;
 
 	if (fence) {
-		const m = FENCE_CLOSE_RE.exec(text);
-		return m && m[1][0] === fence.ch && m[1].length >= fence.len ? null : fence;
+		const marker = FENCE_CLOSE_RE.exec(text)?.[1] ?? "";
+		return marker.charAt(0) === fence.ch && marker.length >= fence.len ? null : fence;
 	}
 
 	const lm = LIST_RE.exec(text);
 	if (lm) text = text.slice(lm[0].length);
 	const m = FENCE_OPEN_RE.exec(text);
 	if (!m) return null;
-	const ch = m[1][0];
-	if (ch === "`" && m[2].includes("`")) return null; // that's an inline code span
-	return { ch, len: m[1].length };
+	const marker = m[1] ?? "";
+	const info = m[2] ?? "";
+	if (marker.startsWith("`") && info.includes("`")) return null; // that's an inline code span
+	return { ch: marker.charAt(0), len: marker.length };
 }
 
 function markTableRows(lines: string[]): boolean[] {
 	const rows = lines.map((l) => l.replace(QUOTE_RE, ""));
 	const marks = new Array<boolean>(lines.length).fill(false);
 	for (let i = 1; i < rows.length; i++) {
-		if (rows[i].includes("|") && rows[i - 1].includes("|") && TABLE_DELIM_RE.test(rows[i])) {
+		const row = rows[i] ?? "";
+		if ((rows[i - 1] ?? "").includes("|") && row.includes("|") && TABLE_DELIM_RE.test(row)) {
 			marks[i - 1] = true;
 			marks[i] = true;
-			for (let j = i + 1; j < rows.length && rows[j].trim() !== "" && rows[j].includes("|"); j++) {
+			for (let j = i + 1; j < rows.length; j++) {
+				const next = rows[j] ?? "";
+				if (next.trim() === "" || !next.includes("|")) break;
 				marks[j] = true;
 			}
 		}
@@ -368,7 +374,7 @@ export function scanLines(
 	let inIndentedCode = false;
 
 	for (let li = 0; li < lines.length; li++) {
-		const line = lines[li];
+		const line = lines[li] ?? "";
 		const lineStart = offset;
 		offset += line.length + 1;
 
