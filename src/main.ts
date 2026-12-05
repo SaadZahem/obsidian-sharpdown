@@ -1,5 +1,6 @@
-import { MarkdownPostProcessorContext, MarkdownView, Plugin } from "obsidian";
+import { editorLivePreviewField, MarkdownPostProcessorContext, MarkdownView, Plugin } from "obsidian";
 import { RangeSetBuilder } from "@codemirror/state";
+import type { EditorState } from "@codemirror/state";
 import {
 	Decoration,
 	DecorationSet,
@@ -17,7 +18,7 @@ const DEBUG = false;
 
 /** Class put on the <span> that replaces <strong> in reading view. */
 const READING_UNDERLINE_CLASS = "ulu-underline";
-/** Live-preview / source-mode classes (see styles.css). */
+/** Live-preview classes (see styles.css). */
 const LP_UNDERLINE_CLASS = "cm-ulu-underline";
 const LP_NOBOLD_CLASS = "cm-ulu-nobold";
 /** How far (in lines) we look for paragraph boundaries around the viewport. */
@@ -83,7 +84,7 @@ function readingPostProcessor(el: HTMLElement, ctx: MarkdownPostProcessorContext
 }
 
 /* -------------------------------------------------------------------------- */
-/*  Live preview / source mode                                                 */
+/*  Live preview                                                               */
 /* -------------------------------------------------------------------------- */
 
 type Range = [number, number];
@@ -198,17 +199,28 @@ function buildDecorations(view: EditorView): DecorationSet {
 	return builder.finish();
 }
 
+function isLivePreview(state: EditorState): boolean {
+	return state.field(editorLivePreviewField);
+}
+
 const underscoreUnderlineExtension = ViewPlugin.fromClass(
 	class {
 		decorations: DecorationSet;
 
 		constructor(view: EditorView) {
-			this.decorations = buildDecorations(view);
+			this.decorations = isLivePreview(view.state)
+				? buildDecorations(view)
+				: Decoration.none;
 		}
 
 		update(update: ViewUpdate) {
-			if (update.docChanged || update.viewportChanged) {
-				this.decorations = buildDecorations(update.view);
+			const modeChanged =
+				isLivePreview(update.startState) !== isLivePreview(update.state)
+
+			if (update.docChanged || update.viewportChanged || modeChanged) {
+				this.decorations = isLivePreview(update.state)
+					? buildDecorations(update.view)
+					: Decoration.none;
 			}
 		}
 	},
@@ -219,9 +231,9 @@ const underscoreUnderlineExtension = ViewPlugin.fromClass(
 /*  Plugin                                                                     */
 /* -------------------------------------------------------------------------- */
 
-export default class DoubleUnderscoreUnderlinePlugin extends Plugin {
+export default class Sharpdown extends Plugin {
 	async onload() {
-		// Live preview (also applied in source mode so both look the same)
+		// Live preview
 		this.registerEditorExtension(underscoreUnderlineExtension);
 
 		// Reading view
