@@ -453,4 +453,3 @@ export function scanLines(
 	flush();
 	return out;
 }
-

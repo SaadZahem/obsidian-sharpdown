@@ -1,6 +1,6 @@
 /* main.ts swaps the <strong> produced by __text__ for this span.
    Any real <strong> (from **text**) nested inside keeps its bold. */
-.ulu-underline {
+.sharpdown-underline {
 	text-decoration: underline;
 	text-underline-offset: 0.15em;
 }
@@ -8,7 +8,7 @@
 .is-live-preview {
 
 	/* Underline the text between the __ markers. */
-	.cm-ulu-underline {
+	.cm-sharpdown-underline {
 		text-decoration: underline;
 		text-underline-offset: 0.15em;
 	}
@@ -17,14 +17,14 @@
 	   Only the parts that are NOT also inside a real **bold** get this class,
 	   so **bold inside __underline__** (and the reverse) both work.
 	   Headings are excluded so they keep their own weight. */
-	.cm-line:not([class*="HyperMD-header"]) .cm-ulu-nobold,
-	.cm-line:not([class*="HyperMD-header"]) .cm-ulu-nobold .cm-strong,
-	.cm-line:not([class*="HyperMD-header"]) .cm-strong.cm-ulu-nobold {
+	.cm-line:not([class*="HyperMD-header"]) .cm-sharpdown-nobold,
+	.cm-line:not([class*="HyperMD-header"]) .cm-sharpdown-nobold .cm-strong,
+	.cm-line:not([class*="HyperMD-header"]) .cm-strong.cm-sharpdown-nobold {
 		font-weight: normal !important;
 	}
 
-	.cm-line .cm-ulu-nobold .cm-strong,
-	.cm-line .cm-strong.cm-ulu-nobold {
+	.cm-line .cm-sharpdown-nobold .cm-strong,
+	.cm-line .cm-strong.cm-sharpdown-nobold {
 		color: inherit;
 	}
 }

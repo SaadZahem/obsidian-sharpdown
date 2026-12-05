@@ -17,10 +17,10 @@ import { scanLines, stepLineFence, StrongSpan, Fence } from "./scanner";
 const DEBUG = false;
 
 /** Class put on the <span> that replaces <strong> in reading view. */
-const READING_UNDERLINE_CLASS = "ulu-underline";
+const READING_UNDERLINE_CLASS = "sharpdown-underline";
 /** Live-preview classes (see styles.css). */
-const LP_UNDERLINE_CLASS = "cm-ulu-underline";
-const LP_NOBOLD_CLASS = "cm-ulu-nobold";
+const LP_UNDERLINE_CLASS = "cm-sharpdown-underline";
+const LP_NOBOLD_CLASS = "cm-sharpdown-nobold";
 /** How far (in lines) we look for paragraph boundaries around the viewport. */
 const MAX_EXPAND_LINES = 500;
 /** Rendered content that does not come from the section's own source text. */
