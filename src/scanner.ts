@@ -6,7 +6,7 @@
 // Built through RegExp() so older TS targets don't complain about \p{}.
 const PUNCT_RE = new RegExp("[\\p{P}\\p{S}]", "u");
 const WS_RE = /\s/;
-const ASCII_PUNCT_RE = /[!-\/:-@\[-`{-~]/;
+const ASCII_PUNCT_RE = /[!-/:-@[-`{-~]/;
 
 const QUOTE_RE = /^(?:[ \t]*>[ \t]?)+/;
 const LIST_RE = /^[ \t]*(?:[-+*]|\d{1,9}[.)])[ \t]+/;
@@ -20,7 +20,7 @@ const FENCE_CLOSE_RE = /^[ \t]*(`{3,}|~{3,})[ \t]*$/;
 const HTML_COMMENT_RE = /<!--[\s\S]*?-->/y;
 const HTML_TAG_RE = /<\/?[A-Za-z][A-Za-z0-9-]*(?:\s[^<>]*)?\/?>/y;
 const AUTOLINK_RE = /<[A-Za-z][A-Za-z0-9+.-]{1,31}:[^\s<>]*>/y;
-const STRONG_TAG_RE = /^<strong[\s>\/]/i;
+const STRONG_TAG_RE = /^<strong[\s>/]/i;
 
 /* -------------------------------------------------------------------------- */
 /*  Types                                                                      */
@@ -327,7 +327,7 @@ export function stepLineFence(fence: Fence | null, line: string): Fence | null {
 
 function markTableRows(lines: string[]): boolean[] {
 	const rows = lines.map((l) => l.replace(QUOTE_RE, ""));
-	const marks: boolean[] = new Array(lines.length).fill(false);
+	const marks = new Array<boolean>(lines.length).fill(false);
 	for (let i = 1; i < rows.length; i++) {
 		if (rows[i].includes("|") && rows[i - 1].includes("|") && TABLE_DELIM_RE.test(rows[i])) {
 			marks[i - 1] = true;

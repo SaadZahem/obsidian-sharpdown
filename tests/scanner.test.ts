@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { scanLines } from "./src/scanner";
+import { scanLines } from "../src/scanner";
 
 const kinds = (src: string) =>
 	scanLines(src.split("\n"), 0, null).map((s) => s.kind);
