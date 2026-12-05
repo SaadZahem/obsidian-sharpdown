@@ -1,8 +1,8 @@
 {
 	"id": "sharpdown",
 	"name": "Sharpdown",
-	"version": "1.0.2",
-	"minAppVersion": "1.0.0",
+	"version": "1.1.0",
+	"minAppVersion": "1.3.7",
 	"description": "Extends and enhances the markdown syntax.",
 	"author": "Saad Zahem",
 	"authorUrl": "https://github.com/SaadZahem",
