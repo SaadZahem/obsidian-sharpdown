@@ -16,11 +16,11 @@ import { scanLines, stepLineFence, StrongSpan, Fence } from "./scanner";
 
 const DEBUG = false;
 
-/** Class put on the <span> that replaces <strong> in reading view. */
-const READING_UNDERLINE_CLASS = "sharpdown-underline";
-/** Live-preview classes (see styles.css). */
-const LP_UNDERLINE_CLASS = "cm-sharpdown-underline";
-const LP_NOBOLD_CLASS = "cm-sharpdown-nobold";
+/**
+ * Class that wraps underlined text, both in reading view (the <span> that
+ * replaces <strong>) and in live preview (mark decoration). See styles.css.
+ */
+const UNDERLINE_CLASS = "underline";
 /** How far (in lines) we look for paragraph boundaries around the viewport. */
 const MAX_EXPAND_LINES = 500;
 /** Rendered content that does not come from the section's own source text. */
@@ -29,6 +29,9 @@ const FOREIGN_SELECTOR = ".internal-embed, .markdown-embed, .dataview";
 /* -------------------------------------------------------------------------- */
 /*  Reading view                                                               */
 /* -------------------------------------------------------------------------- */
+
+/** Spans we created, so unrelated `span.underline` elements are never mistaken for ours. */
+const convertedSpans = new WeakSet<Element>();
 
 let cachedText: string | null = null;
 let cachedLines: string[] = [];
@@ -50,12 +53,16 @@ function insideForeign(node: Element, root: Element): boolean {
 
 function collectStrongNodes(root: HTMLElement): HTMLElement[] {
 	return Array.from(
-		root.querySelectorAll<HTMLElement>(`strong, span.${READING_UNDERLINE_CLASS}`)
-	).filter((n) => !insideForeign(n, root));
+		root.querySelectorAll<HTMLElement>(`strong, span.${UNDERLINE_CLASS}`)
+	).filter(
+		(n) =>
+			(n.tagName === "STRONG" || convertedSpans.has(n)) &&
+			!insideForeign(n, root)
+	);
 }
 
 function readingPostProcessor(el: HTMLElement, ctx: MarkdownPostProcessorContext): void {
-	if (!el.querySelector(`strong, .${READING_UNDERLINE_CLASS}`)) return;
+	if (!el.querySelector(`strong, span.${UNDERLINE_CLASS}`)) return;
 
 	const info = ctx.getSectionInfo(el);
 	if (!info) return;
@@ -77,9 +84,10 @@ function readingPostProcessor(el: HTMLElement, ctx: MarkdownPostProcessorContext
 	nodes.forEach((node, i) => {
 		if (spans[i].kind !== "_" || node.tagName !== "STRONG") return;
 		const u = document.createElement("span");
-		u.className = READING_UNDERLINE_CLASS;
+		u.className = UNDERLINE_CLASS;
 		while (node.firstChild) u.appendChild(node.firstChild);
 		node.replaceWith(u);
+		convertedSpans.add(u);
 	});
 }
 
@@ -100,56 +108,24 @@ function mergeRanges(ranges: Range[]): Range[] {
 	return out;
 }
 
-function subtract(base: Range, cuts: Range[]): Range[] {
-	let segs: Range[] = [base];
-	for (const c of cuts) {
-		const next: Range[] = [];
-		for (const [a, b] of segs) {
-			if (c[1] <= a || c[0] >= b) {
-				next.push([a, b]);
-				continue;
-			}
-			if (c[0] > a) next.push([a, c[0]]);
-			if (c[1] < b) next.push([c[1], b]);
-		}
-		segs = next;
-	}
-	return segs;
-}
-
 interface DecoItem {
 	from: number;
 	to: number;
 	deco: Decoration;
 }
 
-const underlineDeco = Decoration.mark({ class: LP_UNDERLINE_CLASS });
-const noBoldDeco = Decoration.mark({ class: LP_NOBOLD_CLASS });
+const underlineDeco = Decoration.mark({ class: UNDERLINE_CLASS });
 
 function collectDecorations(spans: StrongSpan[], items: DecoItem[]): void {
-	const stars = spans.filter((s) => s.kind === "*");
 	const underline: Range[] = [];
-	const noBold: Range[] = [];
 
+	// Underline the whole span, markers included.
 	for (const u of spans) {
-		if (u.kind !== "_") continue;
-
-		// underline the text between the markers
-		if (u.openEnd < u.close) underline.push([u.openEnd, u.close]);
-
-		// Cancel Obsidian's bold for this span (markers included), except where
-		// the text is *also* inside a real ** strong: there bold must stay.
-		const cuts: Range[] = stars
-			.filter((st) => st.open < u.closeEnd && st.closeEnd > u.open)
-			.map((st): Range => [st.open, st.closeEnd]);
-		for (const seg of subtract([u.open, u.closeEnd], cuts)) noBold.push(seg);
+		if (u.kind === "_") underline.push([u.open, u.closeEnd]);
 	}
 
 	for (const [from, to] of mergeRanges(underline)) {
 		if (to > from) items.push({ from, to, deco: underlineDeco });
-	}
-	for (const [from, to] of mergeRanges(noBold)) {
-		if (to > from) items.push({ from, to, deco: noBoldDeco });
 	}
 }
 
