@@ -1,4 +1,30 @@
-strong.underline {
-  text-decoration: underline;
-  font-weight: inherit;
+/* ---------- Reading view ----------
+   main.ts swaps the <strong> produced by __text__ for this span.
+   Any real <strong> (from **text**) nested inside keeps its bold. */
+.ulu-underline {
+	text-decoration: underline;
+	text-underline-offset: 0.15em;
+}
+
+/* ---------- Live preview / source mode ---------- */
+
+/* Underline the text between the __ markers. */
+.cm-ulu-underline {
+	text-decoration: underline;
+	text-underline-offset: 0.15em;
+}
+
+/* Cancel the bold Obsidian applies to __text__ (.cm-strong).
+   Only the parts that are NOT also inside a real **bold** get this class,
+   so **bold inside __underline__** (and the reverse) both work.
+   Headings are excluded so they keep their own weight. */
+.cm-line:not([class*="HyperMD-header"]) .cm-ulu-nobold,
+.cm-line:not([class*="HyperMD-header"]) .cm-ulu-nobold .cm-strong,
+.cm-line:not([class*="HyperMD-header"]) .cm-strong.cm-ulu-nobold {
+	font-weight: normal !important;
+}
+
+.cm-line .cm-ulu-nobold .cm-strong,
+.cm-line .cm-strong.cm-ulu-nobold {
+	color: inherit;
 }
